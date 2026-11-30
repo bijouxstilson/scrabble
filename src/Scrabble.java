@@ -53,9 +53,67 @@ public class Scrabble {
 
         while (!tiles.isEmpty()) {
             for (int turn = 0; turn < players; turn++) {
+                displayBoard();
+
                 System.out.println("Player " + (turn + 1) + " turn.");
 
                 displayTiles(refillTiles(playerTiles[turn]));
+                String coords; 
+                char direction;
+                String word;
+                int x;
+                int y;
+
+                while (true) {
+                    try {
+                        coords = IO.readln("Enter the coordinates for your starting letter (X, Y): ").trim();
+
+                        if (coords.charAt(0) == '(') {
+                            coords = coords.substring(1);
+                        }
+
+                        if (coords.charAt(coords.length() - 1) == ')') {
+                            coords = coords.substring(0, coords.length() - 1);
+                        }
+
+                      //  IO.println(coords);
+
+                        if (coords.contains(", ")) {
+                            x = Integer.parseInt(coords.substring(0, coords.indexOf(",")));
+                            y = Integer.parseInt(coords.substring(coords.indexOf(",") + 2));
+                        } else if (coords.contains(",")) {
+                            x = Integer.parseInt(coords.substring(0, coords.indexOf(",")));
+                            y = Integer.parseInt(coords.substring(coords.indexOf(",") + 1));
+                        } else {
+                            x = Integer.parseInt(coords.substring(0, coords.indexOf(" ")));
+                            y = Integer.parseInt(coords.substring(coords.indexOf(" ") + 1));
+                        }
+
+                        //IO.println("x: " + x);
+                        //IO.println("y: " + y);
+
+                        if (x > 14 || x < 1 || y > 14 || y < 1) {
+                            throw new Exception();
+                        }
+
+                        direction = IO.readln(
+                            "Enter the direction of your word (A for Across |OR| D for Down): ").toUpperCase().charAt(0);
+                        if (direction != 'A' && direction != 'D') {
+                            throw new Exception();
+                        }
+
+                        word = IO.readln("Enter your word: ");
+
+                        break;
+                    } catch (Exception e) {
+                        IO.println("Try Again.");
+                    }
+                }
+
+                x -= 1;
+                y -= 1;
+
+                addWord(playerTiles[turn], x, y, direction, word);
 
             }
             break;
@@ -121,11 +179,54 @@ public class Scrabble {
  
     }
 
-    public void addWord(char[] playerTiles, String word) {
-        //code later
-
+    public char[] addWord(char[] playerTiles, int x, int y, char direction, String word) {
         //
+        //String[][] boardCopy = new String[15][];
+
+        String [][] boardCopy = new String[15][];
+
+        for (int i = 0; i < board.length; i++) {
+            boardCopy[i] = board[i].clone();
+        }
+
+        String[] letters = word.toUpperCase().split("");
+
+        //check if word is legal at some point
+
+        boolean win = true;
+
+        if (direction == 'D') {
+            for (int i = 0; i < word.length(); i++) {
+                if (boardCopy[y + i][x].equals(" ") || boardCopy[y + i][x].equals("\u2606")) {
+                   for (int j = 0; j < 7; j++) {
+                     if (playerTiles[j] == letters[i].charAt(0)) {
+                        playerTiles[j] = '.';
+                        boardCopy[y + i][x] = letters[i];
+                     }
+                   }
+                } else if (!(boardCopy[y + i][x].equals(letters[i]))) {
+                    win = false;
+                    break;
+                }
+            }
+        } else {
+
+        }
         
+        if (win) {
+            for (int i = 0; i < board.length; i++) {
+                board[i] = boardCopy[i].clone();
+            }
+        }
+
+        return playerTiles;
+        
+    }
+
+    public boolean checkWord(String word) {
+        //GOD HELP ME
+
+        return false;
     }
 
     //displays a player's individual tiles
