@@ -14,3 +14,10 @@ I love playing word games, but a lot of the physical copies are bulky and annoyi
 
 - **Language:** Java
 - **External tools:** Scrabble word legality checker API
+
+## Setup
+
+- Download the java file & compile it
+- run "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8" in the terminal
+    -this is so that the special characters show up!!
+- run the java file !

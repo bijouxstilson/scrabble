@@ -1,6 +1,14 @@
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.io.BufferedReader;
+import java.io.DataOutputStream;
+import java.io.InputStreamReader;
 import java.util.Random;
 
 //NOTES
@@ -52,75 +60,95 @@ public class Scrabble {
         }
 
         while (!tiles.isEmpty()) {
+            
+            int count1 = 0;
+            int count2 = 0;
             for (int turn = 0; turn < players; turn++) {
                 displayBoard();
 
                 System.out.println("Player " + (turn + 1) + " turn.");
 
                 displayTiles(refillTiles(playerTiles[turn]));
-                String coords; 
-                char direction;
-                String word;
-                int x;
-                int y;
+                String coords = ""; 
+                char direction = '.';
+                String word = "";
+                int x = 1;
+                int y = 1;
+            
 
-                while (true) {
-                    try {
-                        coords = IO.readln("Enter the coordinates for your starting letter (X, Y): ").trim();
+                do {
+                    while (true) {
+                        try {
+                            if (count1 != 0) {
+                                IO.println("That play doesn't work. Please try another word and/or location.\n");
+                            }
 
-                        if (coords.charAt(0) == '(') {
-                            coords = coords.substring(1);
+                            coords = IO.readln("Enter the coordinates for your starting letter (X, Y): ").trim();
+
+                            if (coords.charAt(0) == '(') {
+                                coords = coords.substring(1);
+                            }
+
+                            if (coords.charAt(coords.length() - 1) == ')') {
+                                coords = coords.substring(0, coords.length() - 1);
+                            }
+
+                            //IO.println(coords);
+
+                            if (coords.contains(", ")) {
+                                x = Integer.parseInt(coords.substring(0, coords.indexOf(",")));
+                                y = Integer.parseInt(coords.substring(coords.indexOf(",") + 2));
+                            } else if (coords.contains(",")) {
+                                x = Integer.parseInt(coords.substring(0, coords.indexOf(",")));
+                                y = Integer.parseInt(coords.substring(coords.indexOf(",") + 1));
+                            } else {
+                                x = Integer.parseInt(coords.substring(0, coords.indexOf(" ")));
+                                y = Integer.parseInt(coords.substring(coords.indexOf(" ") + 1));
+                            }
+
+                            //IO.println("x: " + x);
+                            //IO.println("y: " + y);
+
+                            if (x > 14 || x < 1 || y > 14 || y < 1) {
+                                throw new Exception();
+                            }
+
+                            x -= 1;
+                            y -= 1;
+
+                            direction = IO.readln(
+                                "Enter the direction of your word (A for Across |OR| D for Down): ").toUpperCase().charAt(0);
+                            if (direction != 'A' && direction != 'D') {
+                                throw new Exception();
+                            }
+
+                            word = IO.readln("Enter your word: ");
+                            break;
+
+                        } catch (Exception e) {
+                            IO.println("Try Again.");
                         }
-
-                        if (coords.charAt(coords.length() - 1) == ')') {
-                            coords = coords.substring(0, coords.length() - 1);
-                        }
-
-                      //  IO.println(coords);
-
-                        if (coords.contains(", ")) {
-                            x = Integer.parseInt(coords.substring(0, coords.indexOf(",")));
-                            y = Integer.parseInt(coords.substring(coords.indexOf(",") + 2));
-                        } else if (coords.contains(",")) {
-                            x = Integer.parseInt(coords.substring(0, coords.indexOf(",")));
-                            y = Integer.parseInt(coords.substring(coords.indexOf(",") + 1));
-                        } else {
-                            x = Integer.parseInt(coords.substring(0, coords.indexOf(" ")));
-                            y = Integer.parseInt(coords.substring(coords.indexOf(" ") + 1));
-                        }
-
-                        //IO.println("x: " + x);
-                        //IO.println("y: " + y);
-
-                        if (x > 14 || x < 1 || y > 14 || y < 1) {
-                            throw new Exception();
-                        }
-
-                        direction = IO.readln(
-                            "Enter the direction of your word (A for Across |OR| D for Down): ").toUpperCase().charAt(0);
-                        if (direction != 'A' && direction != 'D') {
-                            throw new Exception();
-                        }
-
-                        word = IO.readln("Enter your word: ");
-
-                        break;
-                    } catch (Exception e) {
-                        IO.println("Try Again.");
                     }
-                }
 
-                x -= 1;
-                y -= 1;
+                    for (char thing : playerTiles[turn]) {
+                        if (thing == '.') {
+                            count1++;
+                        }
+                    }
+                    //IO.println("REACHED 1");
+                    playerTiles[turn] = addWord(playerTiles[turn], x, y, direction, word);
 
-                addWord(playerTiles[turn], x, y, direction, word);
+                    for (char thing : playerTiles[turn]) {
+                        if (thing == '.') {
+                            count2++;
+                        }
+                    }
 
+                } while (count1 == count2);
             }
-            break;
         }
-
-        displayBoard();
     }
+        
 
     public char[] refillTiles(char[] playerTiles) {
         Random random = new Random();
@@ -179,11 +207,13 @@ public class Scrabble {
  
     }
 
+    /**
+     * adds the words to the actual board + rejects them if they don't work
+     */
     public char[] addWord(char[] playerTiles, int x, int y, char direction, String word) {
-        //
-        //String[][] boardCopy = new String[15][];
 
         String [][] boardCopy = new String[15][];
+        char[] tilesCopy = playerTiles.clone();
 
         for (int i = 0; i < board.length; i++) {
             boardCopy[i] = board[i].clone();
@@ -191,7 +221,9 @@ public class Scrabble {
 
         String[] letters = word.toUpperCase().split("");
 
-        //check if word is legal at some point
+        int[] checks = new int[7];
+        Arrays.fill(checks, -1);
+
 
         boolean win = true;
 
@@ -199,34 +231,168 @@ public class Scrabble {
             for (int i = 0; i < word.length(); i++) {
                 if (boardCopy[y + i][x].equals(" ") || boardCopy[y + i][x].equals("\u2606")) {
                    for (int j = 0; j < 7; j++) {
-                     if (playerTiles[j] == letters[i].charAt(0)) {
-                        playerTiles[j] = '.';
+                     if (tilesCopy[j] == letters[i].charAt(0)) {
+                        tilesCopy[j] = '.';
+                        checks[j] = (y + i);
                         boardCopy[y + i][x] = letters[i];
+                        break;
                      }
                    }
                 } else if (!(boardCopy[y + i][x].equals(letters[i]))) {
                     win = false;
                     break;
                 }
+                
             }
         } else {
+            for (int i = 0; i < word.length(); i++) {
+                if (boardCopy[y][x + i].equals(" ") || boardCopy[y][x + i].equals("\u2606")) {
+                    for (int j = 0; j < 7; j++) {
+                       // IO.println(tilesCopy[j]);
+                        if (tilesCopy[j] == letters[i].charAt(0)) {
+                            //IO.println("reached");
+                            checks[j] = (x + i);
+                            tilesCopy[j] = '.';
+                            boardCopy[y][x + i] = letters[i];
+                            break;
+                        }
+                    }
+                   // IO.println("next");
+                } else if (!(boardCopy[y][x + i].equals(letters[i]))) {
+                    win = false;
+                    break;
+                }
+            }
+        }
+        if (win) {
+            try {
+                //win = checkWord(word);
+                String check = "";
+                if (direction == 'D') {
+                    for (int i = 0; i < 7; i++) {
+                        check = boardCopy[checks[i]][x];
+                        for (int j = 1; j < 7; j++) {
+                            if (!(boardCopy[checks[i]][x - j].equals(" "))) {
+                                check = boardCopy[checks[i]][x - j] + check;
+                            } else {
+                                break;
+                            }
+                        }
 
+                        for (int j = 1; j < 7; j++) {
+                            if (!(boardCopy[checks[i]][x + j].equals(" "))) {
+                                check = check + boardCopy[checks[i]][x + j];
+                            } else {
+                                break;
+                            }
+                        }
+
+                       // IO.println("check1: " + check);
+
+                        /*if (checkWord(check) == false) {
+                            win = false;
+                            break;
+                        }*/
+                    }
+                } else {
+                    for (int i = 0; i < 7; i++) {
+                        check = boardCopy[y][checks[i]];
+                        for (int j = 1; j < 7; j++) {
+                            if (!(boardCopy[y - j][checks[i]].equals(" "))) {
+                                check = boardCopy[y - j][checks[i]] + check;
+                            } else {
+                                break;
+                            }
+                        }
+
+                        for (int j = 1; j < 7; j++) {
+                            if (!(boardCopy[y + j][checks[i]].equals(" "))) {
+                                check = check + boardCopy[y + j][checks[i]];
+                            } else {
+                                break;
+                            }
+                        }
+
+                       // IO.println("check2: " + check);
+
+                        /*if (checkWord(check) == false) {
+                            win = false;
+                            break;
+                        }*/
+                    }
+                }
+            } catch (Exception e) {
+                //
+            }
         }
         
         if (win) {
             for (int i = 0; i < board.length; i++) {
                 board[i] = boardCopy[i].clone();
             }
+            playerTiles = tilesCopy.clone();
         }
+
+        //IO.println(playerTiles);
+
+        //IO.println("win: " + win);
 
         return playerTiles;
         
     }
 
-    public boolean checkWord(String word) {
+    public boolean checkWord(String word) throws IOException, NullPointerException, URISyntaxException {
         //GOD HELP ME
+        try {
+            String url = "https://wordotron.com/api/v1/check-word";
 
+            //{ \"word\": \"HELLO\" }
+            URL obj = new URI(url).toURL();
+
+            HttpURLConnection link = (HttpURLConnection) obj.openConnection(); //shoutout geeks4geeks for tutorial on how to do this part !!!
+
+            String data = String.format("{ \"word\": \"%s\" }", word.toUpperCase());
+
+            link.setRequestMethod("POST");
+            link.setDoOutput(true);
+            link.setRequestProperty("Content-Type", "application/json");
+
+            try (DataOutputStream oos = new DataOutputStream(link.getOutputStream())) { //tried object output stream and it did not work :(
+                IO.println("reached");
+                oos.write(data.getBytes());
+                oos.flush();
+            } catch (IOException e) {
+                //
+            }
+
+            String response = "";
+
+            IO.println(link.getResponseCode());
+
+            if (link.getResponseCode() == HttpURLConnection.HTTP_OK) {  
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(link.getInputStream()))) {
+                    IO.println("hi");
+                    String line = br.readLine();
+
+                    while (line != null) {
+                        response = response + line;
+                        line = br.readLine();
+                    }
+                } catch (Exception e) {
+                    ///
+                }
+             }
+             
+            if (response.contains("true")) {
+                return true;
+            }
+            link.disconnect();
+            
+        } catch (Exception e) {
+            //
+        }
         return false;
+    
     }
 
     //displays a player's individual tiles
