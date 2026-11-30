@@ -60,9 +60,7 @@ public class Scrabble {
         }
 
         while (!tiles.isEmpty()) {
-            
-            int count1 = 0;
-            int count2 = 0;
+        
             for (int turn = 0; turn < players; turn++) {
                 displayBoard();
 
@@ -74,6 +72,9 @@ public class Scrabble {
                 String word = "";
                 int x = 1;
                 int y = 1;
+                    
+                int count1 = 0;
+                int count2 = 0;
             
 
                 do {
@@ -131,18 +132,29 @@ public class Scrabble {
                     }
 
                     for (char thing : playerTiles[turn]) {
+                        IO.print(thing + " ");
                         if (thing == '.') {
                             count1++;
                         }
                     }
+                    IO.println();
+
+                
                     //IO.println("REACHED 1");
                     playerTiles[turn] = addWord(playerTiles[turn], x, y, direction, word);
 
                     for (char thing : playerTiles[turn]) {
+                        IO.print(thing + " ");
                         if (thing == '.') {
                             count2++;
                         }
                     }
+                    IO.println();
+
+                  /* IO.println("count1: "+  count1);
+
+                    IO.println("count2: "+  count2);
+                  */
 
                 } while (count1 == count2);
             }
@@ -227,18 +239,29 @@ public class Scrabble {
 
         boolean win = true;
 
+        boolean hasTile = false;
+
+        boolean attached = false;
+
         if (direction == 'D') {
             for (int i = 0; i < word.length(); i++) {
+                hasTile = false;
                 if (boardCopy[y + i][x].equals(" ") || boardCopy[y + i][x].equals("\u2606")) {
                    for (int j = 0; j < 7; j++) {
                      if (tilesCopy[j] == letters[i].charAt(0)) {
                         tilesCopy[j] = '.';
                         checks[j] = (y + i);
+                        if (boardCopy[y + i][x].equals("\u2606")) {
+                            attached = true;
+                        }
                         boardCopy[y + i][x] = letters[i];
+                        hasTile = true;
                         break;
                      }
                    }
-                } else if (!(boardCopy[y + i][x].equals(letters[i]))) {
+                } else if (boardCopy[y + i][x].equals(letters[i])) {
+                    attached = true;
+                } else {
                     win = false;
                     break;
                 }
@@ -246,6 +269,7 @@ public class Scrabble {
             }
         } else {
             for (int i = 0; i < word.length(); i++) {
+                hasTile = false;
                 if (boardCopy[y][x + i].equals(" ") || boardCopy[y][x + i].equals("\u2606")) {
                     for (int j = 0; j < 7; j++) {
                        // IO.println(tilesCopy[j]);
@@ -253,23 +277,63 @@ public class Scrabble {
                             //IO.println("reached");
                             checks[j] = (x + i);
                             tilesCopy[j] = '.';
+                            if (boardCopy[y][x + i].equals("\u2606")) {
+                                attached = true;
+                            }
+                            hasTile = true;
                             boardCopy[y][x + i] = letters[i];
                             break;
                         }
                     }
-                   // IO.println("next");
-                } else if (!(boardCopy[y][x + i].equals(letters[i]))) {
+                } else if ((boardCopy[y][x + i].equals(letters[i]))) {
+                    attached = true;
+                    hasTile = true;
+                } else {
                     win = false;
+                    break;
+                }
+                if (!hasTile) {
                     break;
                 }
             }
         }
+
+        if (!hasTile) {
+            IO.println("You don't have all the tiles needed for that play.");
+            return playerTiles;
+        }
+
+        if (!attached) {
+            if (boardCopy[7][7].equals("\u2606")) {
+                IO.println("First tiles must start at or cross the center star.");
+            } else {
+                IO.println("That word placement isn't attached to the tiles in play.");
+            }
+            return playerTiles;
+        }
+        
+
         if (win) {
             try {
-                //win = checkWord(word);
+
+
+               // win = checkWord(word);
+
+                if (!win) {
+                    IO.println("That's not a legal Scrabble word.");
+                    return playerTiles;
+                }
+
+                
                 String check = "";
+
                 if (direction == 'D') {
-                    for (int i = 0; i < 7; i++) {
+
+                    for (int i = 0; i < word.length(); i++) {
+                        check = "";
+                        if (checks[i] == -1) {
+                            continue;
+                        }
                         check = boardCopy[checks[i]][x];
                         for (int j = 1; j < 7; j++) {
                             if (!(boardCopy[checks[i]][x - j].equals(" "))) {
@@ -287,16 +351,27 @@ public class Scrabble {
                             }
                         }
 
-                       // IO.println("check1: " + check);
+                        IO.println("check1: " + check);
 
-                        /*if (checkWord(check) == false) {
-                            win = false;
-                            break;
-                        }*/
+                        /*
+                        if (check.length() > 1) {
+                            if (checkWord(check) == false) {
+                                win = false;
+                                IO.println("One or more of the phrases created by that play isn't a legal Scrabble word.");
+                                return playerTiles;
+                            }
+                        }
+                            */
                     }
                 } else {
-                    for (int i = 0; i < 7; i++) {
+                    for (int i = 0; i < word.length(); i++) {
+                        check = "";
+                        if (checks[i] == -1) {
+                            continue;
+                        }
+
                         check = boardCopy[y][checks[i]];
+
                         for (int j = 1; j < 7; j++) {
                             if (!(boardCopy[y - j][checks[i]].equals(" "))) {
                                 check = boardCopy[y - j][checks[i]] + check;
@@ -313,16 +388,21 @@ public class Scrabble {
                             }
                         }
 
-                       // IO.println("check2: " + check);
+                        IO.println("check2: " + check);
 
-                        /*if (checkWord(check) == false) {
-                            win = false;
-                            break;
-                        }*/
+                       /*if (check.length() > 1) {
+                            if (checkWord(check) == false) {
+                                win = false;
+                                IO.println("One or more of the phrases created by that play isn't a legal Scrabble word.");
+                                return playerTiles;
+                                //break;
+                            }
+                        }
+                        */
                     }
                 }
             } catch (Exception e) {
-                //
+                e.printStackTrace();
             }
         }
         
@@ -336,6 +416,13 @@ public class Scrabble {
         //IO.println(playerTiles);
 
         //IO.println("win: " + win);
+
+        IO.println("checks: ");
+        for (int num : checks) {
+            IO.print(num + " ");
+
+        }
+        IO.println();
 
         return playerTiles;
         
