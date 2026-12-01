@@ -19,7 +19,7 @@ import java.util.Random;
 //but i do like the little star so i will endeavor to keep them
 
 public class Scrabble {
-    private String[][] board = new String[15][15];
+    private String[][] board = new String[15][15];  //game board
 
     private ArrayList<Character> tiles = new ArrayList<>(List.<Character>of(
         'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 
@@ -40,10 +40,19 @@ public class Scrabble {
     //board w/ letter amounts for ref: 
     //https://i.etsystatic.com/31993984/r/il/b96ecd/5450227924/il_fullxfull.5450227924_2p2z.jpg
 
+    private int outerX = 10;
+    private int innerX = 5;
+    private int outerY = 10;
+    private int innerY = 5; 
+    //to set how large the board is. make better later
+
+    
+    private int[] scores = new int[4]; //keeps track of player scores
+
+    //plays the actual game
     public void play(int players) {
         
 
-        int[] scores = new int[players]; //keeps track of player scores
         char[][] playerTiles = new char[players][7]; //keeps track of player tiles
 
 
@@ -64,7 +73,7 @@ public class Scrabble {
             for (int turn = 0; turn < players; turn++) {
                 displayBoard();
 
-                System.out.println("Player " + (turn + 1) + " turn.");
+                System.out.println("Player " + (turn + 1) + " turn. Your current score: " + (scores[turn]) + ".");
 
                 displayTiles(refillTiles(playerTiles[turn]));
                 String coords = ""; 
@@ -77,7 +86,7 @@ public class Scrabble {
                 int count2 = 0;
             
 
-                do {
+                do { //try to get word and coords with a bunch of catches for inputs that don't work
                     while (true) {
                         try {
                             if (count1 != 0) {
@@ -107,10 +116,7 @@ public class Scrabble {
                                 y = Integer.parseInt(coords.substring(coords.indexOf(" ") + 1));
                             }
 
-                            //IO.println("x: " + x);
-                            //IO.println("y: " + y);
-
-                            if (x > 14 || x < 1 || y > 14 || y < 1) {
+                            if (x > 15 || x < 1 || y > 15 || y < 1) {   //if not in the 15x15 grid
                                 throw new Exception();
                             }
 
@@ -132,36 +138,53 @@ public class Scrabble {
                     }
 
                     for (char thing : playerTiles[turn]) {
-                        IO.print(thing + " ");
                         if (thing == '.') {
                             count1++;
                         }
                     }
-                    IO.println();
 
-                
-                    //IO.println("REACHED 1");
-                    playerTiles[turn] = addWord(playerTiles[turn], x, y, direction, word);
+                    playerTiles[turn] = addWord(turn, playerTiles[turn], x, y, direction, word); 
+                    //tries adding the word and returns remaining player tiles. if tiles are the same as previous, then it failed
+                    //if it succeeded + tiles are different, then easily refill tiles
 
                     for (char thing : playerTiles[turn]) {
-                        IO.print(thing + " ");
                         if (thing == '.') {
                             count2++;
                         }
                     }
-                    IO.println();
-
-                  /* IO.println("count1: "+  count1);
-
-                    IO.println("count2: "+  count2);
-                  */
 
                 } while (count1 == count2);
+                
+                System.out.println("\nYour updated score: " + scores[turn] + ".");  //prints score
             }
+        }
+
+        IO.println("All the tiles have been played; the game is over!");
+
+        //calculates winner and other placements by finding each next highest score
+        int temp = scores[0];
+        int player = 1;
+        for (int j = 0; j < 4; j++) {
+            for (int i = 0; i < 4; i++) {
+                if (scores[i] > temp) {
+                    temp = scores[i];
+                    player = (i + 1);
+                }
+            }
+            if (j == 0) {
+                IO.println("First Place: Player " + player + ", with a score of " + temp + "!");
+            } else if (j == 1) {
+                IO.println("\nSecond Place: Player " + player + ", with a score of " + temp + "!");
+            } else if (j == 2 && players > 2) {
+                IO.println("\nThird Place: Player " + player + ", with a score of " + temp + "!");
+            } else if (j == 3 && players > 3) {
+                IO.println("\nFourth Place: Player " + player + ", with a score of " + temp + "!");
+            }
+            scores[player - 1] = 0;
         }
     }
         
-
+    //fills player tiles again after they've played a word
     public char[] refillTiles(char[] playerTiles) {
         Random random = new Random();
 
@@ -174,15 +197,60 @@ public class Scrabble {
 
         return playerTiles;
     }
+    
+    //calculates the word score based on letter points
+    public int calculateScore(String word) {
+        String[] letters = word.split("");
+        
+        int score = 0;
+
+        for (String letter : letters) {
+            switch (letter.toUpperCase()) {
+                case "E", "A", "I", "O", "U",
+                    "N", "R", "T", "L", "S" -> {                
+                    score += 1;
+                } case "D", "G" -> {                
+                    score += 2;
+                } case "B", "C", "M", "P" -> {
+                    score += 3;
+                } case "F", "H", "V", "W", "Y" -> {
+                    score += 4;
+                } case "K" -> {
+                    score += 5;
+                } case "J", "X" -> {
+                    score += 8;
+                } case "Q", "Z" -> {
+                    score += 10;
+                } default -> {
+                    //
+                }
+            }
+        }
+
+        return score;
+    }
 
     //displays the full game board
     public void displayBoard() {
-        int sizeDown = 3;
-        for (int i = sizeDown; i < board.length-sizeDown; i++) {
-            if (i == sizeDown) {
+
+        innerY -= 1;
+        outerY += 1;
+
+        innerX -= 1;
+        outerX += 1;
+
+        
+        if (outerX > board.length) { outerX = board.length; } //makes sure the length isn't too long or too short
+        if (outerY > board.length) { outerY = board.length; }
+
+        if (innerY < 0) { innerY = 0; }
+        if (innerX < 0) { innerX = 0; }
+
+        for (int i = innerY; i < outerY; i++) {
+            if (i == innerY) {
                 IO.print("   ");
-                for (int k = sizeDown; k < board.length-sizeDown; k++) {
-                    if (k < 9) {
+                for (int k = innerX; k < outerX; k++) {
+                            if (k < 9) {
                         IO.print("  " + (k+1) + "  ");  //single digits
                     } else {
                         IO.print(" " + (k+1) + "  ");  //double digits
@@ -200,13 +268,27 @@ public class Scrabble {
                 row2 = "" + (i+1) + " ";
             }
 
-            for (int j = sizeDown; j < board[0].length-sizeDown; j++) {
+            for (int j = innerX; j < outerX; j++) {
                 row1 += " ___ ";
                 row2 += String.format("|_\u0332%s_|", board[i][j]);
             }
             IO.println(row1);
             IO.println(row2);
+
+            
         }
+
+        innerY += 1;    //makes it so that it's always one row or column out from the word itself.
+        outerY -= 1;    //unless it's at the board limit
+
+        innerX += 1;
+        outerX -= 1;
+
+        if (outerX > board.length) { outerX = board.length; }
+        if (outerY > board.length) { outerY = board.length; }
+
+        if (innerY < 0) { innerY = 0; }
+        if (innerX < 0) { innerX = 0; }
     
         /* 
         IO.println("""
@@ -219,10 +301,13 @@ public class Scrabble {
  
     }
 
-    /**
-     * adds the words to the actual board + rejects them if they don't work
-     */
-    public char[] addWord(char[] playerTiles, int x, int y, char direction, String word) {
+    //adds the words to the actual board + rejects them if they don't work
+    public char[] addWord(int turn, char[] playerTiles, int x, int y, char direction, String word) {
+
+        if (word.length() < 2) {
+            IO.println("Entered word must be two letters or longer in length.");
+            return playerTiles;   //returns tiles unchanged if things don't work 
+        }
 
         String [][] boardCopy = new String[15][];
         char[] tilesCopy = playerTiles.clone();
@@ -236,67 +321,93 @@ public class Scrabble {
         int[] checks = new int[7];
         Arrays.fill(checks, -1);
 
+        
+        int tempOuterX = outerX;
+        int tempInnerX = innerX;
+        int tempOuterY = outerY;
+        int tempInnerY = innerY;
 
-        boolean win = true;
+        boolean win = true;     //changes to false if a condition isn't met
 
-        boolean hasTile = false;
+        boolean hasTile = false;    //checks that the player has all the needed tiles. resets every letter
 
-        boolean attached = false;
+        boolean attached = false;   //checks that the word is connected to previous words (as per scrabble rules)
+                                    //or that it's the very first word if it isn't
 
-        if (direction == 'D') {
-            for (int i = 0; i < word.length(); i++) {
-                hasTile = false;
-                if (boardCopy[y + i][x].equals(" ") || boardCopy[y + i][x].equals("\u2606")) {
-                   for (int j = 0; j < 7; j++) {
-                     if (tilesCopy[j] == letters[i].charAt(0)) {
-                        tilesCopy[j] = '.';
-                        checks[j] = (y + i);
-                        if (boardCopy[y + i][x].equals("\u2606")) {
-                            attached = true;
-                        }
-                        boardCopy[y + i][x] = letters[i];
-                        hasTile = true;
-                        break;
-                     }
-                   }
-                } else if (boardCopy[y + i][x].equals(letters[i])) {
-                    attached = true;
-                } else {
-                    win = false;
-                    break;
-                }
-                
-            }
-        } else {
-            for (int i = 0; i < word.length(); i++) {
-                hasTile = false;
-                if (boardCopy[y][x + i].equals(" ") || boardCopy[y][x + i].equals("\u2606")) {
+        try {
+            if (direction == 'D') {
+                for (int i = 0; i < word.length(); i++) {
+                    hasTile = false;
+                    if (boardCopy[y + i][x].equals(" ") || boardCopy[y + i][x].equals("\u2606")) {  //if the space is empty
                     for (int j = 0; j < 7; j++) {
-                       // IO.println(tilesCopy[j]);
+
                         if (tilesCopy[j] == letters[i].charAt(0)) {
-                            //IO.println("reached");
-                            checks[j] = (x + i);
+
                             tilesCopy[j] = '.';
-                            if (boardCopy[y][x + i].equals("\u2606")) {
+                            checks[j] = (y + i);
+                            if (boardCopy[y + i][x].equals("\u2606")) { 
                                 attached = true;
                             }
+                            boardCopy[y + i][x] = letters[i];
+
+                            if ((y + i) >= tempOuterY) {
+                                tempOuterY = (y + i + 1);
+                            } else if (y <= tempInnerY) {
+                                tempInnerY = (y - 1);
+                            }
                             hasTile = true;
-                            boardCopy[y][x + i] = letters[i];
                             break;
                         }
                     }
-                } else if ((boardCopy[y][x + i].equals(letters[i]))) {
-                    attached = true;
-                    hasTile = true;
-                } else {
-                    win = false;
-                    break;
+                    } else if (boardCopy[y + i][x].equals(letters[i])) {    //if the space is occupied by the letter already
+                        attached = true;
+                    } else {
+                        win = false;
+                        break;
+                    }
+                    
                 }
-                if (!hasTile) {
-                    break;
+            } else {
+                for (int i = 0; i < word.length(); i++) {
+                    hasTile = false;
+                    if (boardCopy[y][x + i].equals(" ") || boardCopy[y][x + i].equals("\u2606")) {
+                        for (int j = 0; j < 7; j++) {
+                            
+                            if (tilesCopy[j] == letters[i].charAt(0)) {
+
+                                checks[j] = (x + i);
+                                tilesCopy[j] = '.';
+                                if (boardCopy[y][x + i].equals("\u2606")) {
+                                    attached = true;
+                                }
+
+                                if ((x + i) >= tempOuterX) {
+                                    tempOuterX = (x + i + 1);
+                                } else if (x <= tempInnerX) {
+                                    tempInnerX = x - 1;
+                                }
+                               
+                                hasTile = true;
+                                boardCopy[y][x + i] = letters[i];
+                                break;
+                            }
+                        }
+                    } else if ((boardCopy[y][x + i].equals(letters[i]))) {
+                        attached = true;
+                        hasTile = true;
+                    } else {
+                        win = false;
+                        break;
+                    }
+                    if (!hasTile) {
+                        break;
+                    }
                 }
             }
-        }
+        } catch (ArrayIndexOutOfBoundsException e) {
+            IO.println("That play goes out of the 15 x 15 bounds.");
+            return playerTiles;
+        } 
 
         if (!hasTile) {
             IO.println("You don't have all the tiles needed for that play.");
@@ -317,7 +428,7 @@ public class Scrabble {
             try {
 
 
-               // win = checkWord(word);
+                win = checkWord(word);  //makes sure the word is legal
 
                 if (!win) {
                     IO.println("That's not a legal Scrabble word.");
@@ -327,6 +438,9 @@ public class Scrabble {
                 
                 String check = "";
 
+
+                //this whole section makes sure that any new perpendicular words made in addition to the entered word are valid
+                //and if not, the original word isn't added
                 if (direction == 'D') {
 
                     for (int i = 0; i < word.length(); i++) {
@@ -350,18 +464,16 @@ public class Scrabble {
                                 break;
                             }
                         }
-
-                        IO.println("check1: " + check);
-
-                        /*
+                        
                         if (check.length() > 1) {
                             if (checkWord(check) == false) {
                                 win = false;
                                 IO.println("One or more of the phrases created by that play isn't a legal Scrabble word.");
                                 return playerTiles;
+                            } else {
+                                scores[turn] += calculateScore(check);   //any additional words made also get scored and added
                             }
                         }
-                            */
                     }
                 } else {
                     for (int i = 0; i < word.length(); i++) {
@@ -388,21 +500,20 @@ public class Scrabble {
                             }
                         }
 
-                        IO.println("check2: " + check);
-
-                       /*if (check.length() > 1) {
+                        if (check.length() > 1) {
                             if (checkWord(check) == false) {
                                 win = false;
                                 IO.println("One or more of the phrases created by that play isn't a legal Scrabble word.");
                                 return playerTiles;
-                                //break;
+                            } else {
+                                scores[turn] += calculateScore(check);
                             }
                         }
-                        */
+                        
                     }
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                //
             }
         }
         
@@ -411,18 +522,14 @@ public class Scrabble {
                 board[i] = boardCopy[i].clone();
             }
             playerTiles = tilesCopy.clone();
+            innerX = tempInnerX;
+            innerY = tempInnerY;
+
+            outerX = tempOuterX;
+            outerY = tempOuterY;
+
+            scores[turn] = (scores[turn] + calculateScore(word));
         }
-
-        //IO.println(playerTiles);
-
-        //IO.println("win: " + win);
-
-        IO.println("checks: ");
-        for (int num : checks) {
-            IO.print(num + " ");
-
-        }
-        IO.println();
 
         return playerTiles;
         
@@ -445,7 +552,6 @@ public class Scrabble {
             link.setRequestProperty("Content-Type", "application/json");
 
             try (DataOutputStream oos = new DataOutputStream(link.getOutputStream())) { //tried object output stream and it did not work :(
-                IO.println("reached");
                 oos.write(data.getBytes());
                 oos.flush();
             } catch (IOException e) {
@@ -454,11 +560,10 @@ public class Scrabble {
 
             String response = "";
 
-            IO.println(link.getResponseCode());
+            //IO.println(link.getResponseCode());
 
             if (link.getResponseCode() == HttpURLConnection.HTTP_OK) {  
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(link.getInputStream()))) {
-                    IO.println("hi");
                     String line = br.readLine();
 
                     while (line != null) {
@@ -513,6 +618,7 @@ public class Scrabble {
         */
     }
 
+    //starts actual gameplay
     public void main(String[] args) throws Exception{
 
         int count = 0;
